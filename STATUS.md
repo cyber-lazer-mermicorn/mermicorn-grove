@@ -1,21 +1,25 @@
 # Mermicorn Grove — Status
 
-_Last updated: 2026-10-04_
+_Inventory and contract proof updated: 2026-12-12 HST. Historical deployment notes below are from 2026-10-04._
 
 ## Truth (do not under-claim)
 
 | Metric | Value |
 |--------|-------|
 | Account | `cyber-lazer-mermicorn` |
-| Public repos (approx) | ~46 |
-| Total visible (public + private) | ~51+ |
+| Public repos (observed) | 48 |
+| Total owned/visible (observed) | 56 |
 | Core verticals | Cherry labs + shared AI core |
 | Control surface | command-board (Next.js, live routes) |
 | Evidence portfolio | tower-of-babel (green 2026-10-04) |
 
 Private repos are **not** public.
 
-## Constellation health
+## Contract coverage — 2026-12-12
+
+Full authenticated inventory capture: 56 repositories; 21 manifests captured, 35 unavailable. With the producer-compatible schema, 17 contracts validate, 4 are invalid, and 35 cannot be verified from this capture. These are contract results, not product readiness or deployment health. The private capture and detailed receipts remain in the authorized private runtime. The scheduled GitHub validator remains core-only; see [inventory validation](docs/INVENTORY_VALIDATION.md).
+
+## Constellation health — historical October 4 observation
 
 | Layer | Status | Notes |
 |-------|--------|-------|

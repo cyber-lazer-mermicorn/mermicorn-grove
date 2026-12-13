@@ -1,27 +1,25 @@
-"""Adversarial tests for edge cases."""
-
+"""Reject unavailable and malformed provider responses without false green."""
 import pytest
+import requests
+from jsonschema import Draft7Validator
+from tools import validate_constellation as grove
+import json
 
 
-class TestAdversarial:
-    def test_empty_input(self):
-        """Test handling of empty input."""
-        result = None
-        assert result is None or isinstance(result, (str, int, float, list, dict))
-
-    def test_large_input(self):
-        """Test handling of large input."""
-        large = "x" * 1000000
-        assert len(large) == 1000000
-
-    def test_unicode_input(self):
-        """Test handling of unicode."""
-        unicode_text = "こんにちは 🌸 ★ ♠"
-        assert len(unicode_text) > 0
-
-    def test_concurrent_access(self):
-        """Test concurrent access doesn't corrupt state."""
-        results = []
-        for i in range(100):
-            results.append(i)
-        assert len(results) == 100
+@pytest.mark.parametrize("status,body,expected", [
+    (404, "", "HTTP 404"),
+    (403, "", "forbidden"),
+    (200, "[", "YAML parse error"),
+    (200, "[]", "non-dict"),
+])
+def test_provider_failures_are_not_valid(monkeypatch, status, body, expected):
+    def fetch(url, **kwargs):
+        response = requests.Response()
+        response.status_code = status
+        response._content = body.encode()
+        return response
+    monkeypatch.setattr(requests, "get", fetch)
+    validator = Draft7Validator(json.loads(grove.SCHEMA_FILE.read_text()))
+    result = grove.validate_repo("fixture-repo", "test-token", validator)
+    assert not result.ok and result.status == "error"
+    assert expected in result.errors[0]
