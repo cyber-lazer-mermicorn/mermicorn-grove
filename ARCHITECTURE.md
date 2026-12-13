@@ -23,7 +23,7 @@ GitHub Actions (validate-constellation.yml)
     │  runs on push to main + nightly cron
     ↓
 tools/validate_constellation.py  (Python)
-    │  fetches mermicorn.repo.yaml from each of the 15 repos via GitHub API
+    │  checks legacy 15-core scope via GitHub API or all rows in a private inventory capture
     │  validates against schemas/mermicorn.repo.schema.json (JSON Schema Draft 7)
     │  prints human-readable report + writes validation-report.json
     │  exits 0 (all valid) or 1 (any invalid/missing) — fails CI on drift
@@ -57,7 +57,7 @@ schemas/mermicorn.repo.schema.json  (JSON Schema)
 # Install deps
 pip install -r requirements.txt
 
-# Validate all 15 repos
+# Validate legacy 15 core repos
 export GITHUB_TOKEN=ghp_...
 python tools/validate_constellation.py
 
@@ -68,4 +68,6 @@ python tools/validate_constellation.py --repo mermicorn-token-saver
 python tools/validate_constellation.py --output report.json
 ```
 
-Exit 0 → all repos valid. Exit 1 → schema drift detected. Exit 2 → config/auth error.
+For full-account validation use the [private inventory capture](docs/INVENTORY_VALIDATION.md) path. The existing scheduled workflow still checks the legacy core scope; it must not be reported as full-estate coverage.
+
+Exit 0 → all checked contracts valid. Exit 1 → invalid or unavailable contract. Exit 2 → config/auth or invalid inventory capture.

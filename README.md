@@ -12,9 +12,10 @@ Control plane and public map of the Grove. It does **not** own product code — 
 
 ## What exists today
 
-- Large multi-repo constellation (~46 public, ~51 total including private)
+- Multi-repo constellation (48 public, 56 owned/visible total in the authenticated 2026-12-12 inventory; not a maturity score)
 - Shared contract: `mermicorn.repo.yaml`
 - Status board: [STATUS.md](STATUS.md)
+- [Inventory validation](docs/INVENTORY_VALIDATION.md): validate a private authenticated capture across the full estate; distinguish invalid and unavailable manifests.
 - Cross-linked library of core projects (below)
 - Live control surface: [command-board](https://github.com/cyber-lazer-mermicorn/command-board)
 - Evidence portfolio: [tower-of-babel](https://github.com/cyber-lazer-mermicorn/tower-of-babel)

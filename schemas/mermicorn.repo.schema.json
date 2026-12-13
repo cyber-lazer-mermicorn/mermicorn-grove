@@ -51,7 +51,12 @@
         "commerce",
         "gaming",
         "career",
-        "private-ops"
+        "private-ops",
+        "core",
+        "passion-commerce",
+        "commerce-service",
+        "collectibles-commerce",
+        "automotive-commerce"
       ]
     },
     "visibility": {
@@ -74,7 +79,11 @@
         "archived",
         "planned",
         "operational",
-        "upgraded"
+        "upgraded",
+        "testing",
+        "proof_ready",
+        "published",
+        "blocked"
       ]
     },
     "purpose": {
@@ -119,7 +128,11 @@
             "planned",
             "in-progress",
             "complete",
-            "current"
+            "current",
+            "draft",
+            "tested",
+            "verified",
+            "published"
           ]
         }
       }
