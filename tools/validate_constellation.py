@@ -25,7 +25,7 @@ Usage:
 Exit codes:
     0  All repos valid
     1  One or more repos have schema violations or missing yaml
-    2  Configuration/auth error
+    2  Live read, configuration or authorization error; validation incomplete
 """
 from __future__ import annotations
 
@@ -92,6 +92,28 @@ class RepoResult:
 
 # ── GitHub fetcher ──────────────────────────────────────────────────────────────────
 
+
+def classify_unavailable_manifest(repo: str, headers: dict[str, str]) -> str:
+    """Distinguish an absent root entry from an unreadable tree, using the same access."""
+    url = f"https://api.github.com/repos/{ORG}/{repo}/git/trees/HEAD"
+    try:
+        response = requests.get(url, headers={**headers, "Accept": "application/vnd.github+json"}, timeout=10)
+        if response.status_code != 200:
+            return f"HTTP 404 on manifest; repository root tree unavailable (HTTP {response.status_code}); absence not established"
+        data = response.json()
+    except (requests.RequestException, ValueError):
+        return "HTTP 404 on manifest; root tree lookup inconclusive"
+    if not isinstance(data, dict) or not isinstance(data.get("tree"), list):
+        return "HTTP 404 on manifest; root tree response malformed"
+    entries = data["tree"]
+    if any(not isinstance(e, dict) or not isinstance(e.get("path"), str) for e in entries):
+        return "HTTP 404 on manifest; root tree entry malformed"
+    if any(e["path"] == YAML_FILE for e in entries):
+        return "HTTP 404 on manifest; entry present in root tree but contents not readable"
+    if data.get("truncated") is not False:
+        return "HTTP 404 on manifest; root tree incomplete"
+    return "MISSING"
+
 def fetch_yaml(repo: str, token: str) -> tuple[dict | None, str | None]:
     """
     Fetch mermicorn.repo.yaml from the default branch of *repo*.
@@ -111,7 +133,7 @@ def fetch_yaml(repo: str, token: str) -> tuple[dict | None, str | None]:
     if resp.status_code == 404:
         # GitHub deliberately returns 404 for private repositories inaccessible
         # to this token. A 404 cannot prove that the manifest is absent.
-        return None, "HTTP 404: manifest absent OR repository inaccessible to workflow token"
+        return None, classify_unavailable_manifest(repo, headers)
     if resp.status_code == 403:
         return None, f"forbidden (check token scopes): {resp.status_code}"
     if resp.status_code != 200:
@@ -232,6 +254,22 @@ def validate_snapshot(path: Path, validator: Draft7Validator) -> list[RepoResult
     return results
 
 
+
+def validate_checkout(repo: str, source: Path, visibility: str,
+                      validator: Draft7Validator) -> RepoResult:
+    """Check a repository's own manifest without moving it or obtaining an API token."""
+    try:
+        parsed = yaml.safe_load(source.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        result = RepoResult(repo, "missing", ["Local manifest not found"])
+    except (OSError, UnicodeError, RecursionError):
+        result = RepoResult(repo, "error", ["Local manifest unreadable"])
+    except yaml.YAMLError:
+        result = RepoResult(repo, "invalid", ["Invalid YAML"])
+    else:
+        result = validate_manifest(repo, parsed, validator, visibility)
+    return redact_private_result(result, 1) if visibility == "private" else result
+
 STATUS_ICON = {
     "valid": "\u2705",
     "invalid": "\u274c",
@@ -271,11 +309,17 @@ def main() -> int:
     scope = parser.add_mutually_exclusive_group()
     scope.add_argument("--repo", help="Validate a single repo (default: core subset)")
     scope.add_argument("--snapshot", type=Path, help="Validate a private owner inventory capture")
+    parser.add_argument("--local-manifest", type=Path, help="Validate this checked-out manifest; requires --repo and --visibility")
+    parser.add_argument("--visibility", choices=("public", "private"), help="Actual visibility of the local repository")
     parser.add_argument("--output", help="Write JSON report to this file")
     args = parser.parse_args()
 
     token = os.environ.get("GITHUB_TOKEN", "")
-    if not token and args.snapshot is None:
+    if args.local_manifest is not None and (args.repo is None or args.visibility is None or args.snapshot is not None):
+        parser.error("--local-manifest requires --repo and --visibility, and cannot use --snapshot")
+    if args.visibility is not None and args.local_manifest is None:
+        parser.error("--visibility requires --local-manifest")
+    if not token and args.snapshot is None and args.local_manifest is None:
         print("ERROR: GITHUB_TOKEN environment variable not set.", file=sys.stderr)
         print("  export GITHUB_TOKEN=ghp_...", file=sys.stderr)
         return 2
@@ -287,7 +331,9 @@ def main() -> int:
     schema = json.loads(SCHEMA_FILE.read_text())
     validator = Draft7Validator(schema)
 
-    if args.snapshot is not None:
+    if args.local_manifest is not None:
+        results = [validate_checkout(args.repo, args.local_manifest, args.visibility, validator)]
+    elif args.snapshot is not None:
         try:
             results = validate_snapshot(args.snapshot, validator)
         except (OSError, ValueError, UnicodeError, RecursionError):
@@ -309,6 +355,8 @@ def main() -> int:
         Path(args.output).write_text(json.dumps(report, indent=2))
         print(f"Report written to {args.output}")
 
+    if args.snapshot is None and any(r.status == "error" for r in results):
+        return 2
     all_ok = all(r.ok for r in results)
     return 0 if all_ok else 1
 
