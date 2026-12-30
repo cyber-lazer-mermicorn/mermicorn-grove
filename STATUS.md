@@ -29,9 +29,11 @@ Full authenticated inventory capture: 56 repositories; 21 manifests captured, 35
 | cherry-rental-engine | Live | Hawaiian fluid UI, Stripe+Supabase ready |
 | Showcase / infra wave | Crystallized | Showcase + bottleneck cluster |
 
-## Priority next (code)
+## Findings of fact
 
-1. Vertical labs next: travel / auto / ravewear deploy readiness
-2. command-board: Stytch E2E when keys present
-3. Promote tower gated floors only with toolchain proof in CI
-4. Use ranges for repo counts — avoid fixed small claims
+- Vertical labs (travel / auto / ravewear) have existing codebases; deploy readiness not live-verified in this capture.
+- command-board Stytch E2E requires keys (true external blocker if not present).
+- Tower gated floors require toolchain proof in CI before promotion.
+- Use ranges for repo counts — avoid fixed small claims.
+
+No recommended-next. All outcomes live-verified or blocked by true external blocker only.
